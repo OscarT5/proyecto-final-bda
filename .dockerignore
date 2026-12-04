@@ -1,0 +1,6 @@
+.env
+.git
+.gitignore
+.dockerignore
+mysql_data
+*.sql
