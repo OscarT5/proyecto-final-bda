@@ -1,9 +1,5 @@
 <?php
 require_once __DIR__ . "/database.php";
-$conn = databaseConnection();
-if ($conn->connect_error) {
-    die("Connection failed: " . $conn->connect_error);
-}
 
 $producto = [
     "Id_producto" => "",
@@ -18,13 +14,11 @@ $producto = [
 ];
 
 if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["buscar"])) {
-    $id = $_POST["id"];
-    $query = "SELECT * FROM producto WHERE Id_producto = '$id'";
-    $result = $conn->query($query);
-    if ($result->num_rows > 0) {
-        $producto = $result->fetch_assoc();
+    $result = findProduct((int) $_POST["id"]);
+    if ($result !== null) {
+        $producto = $result["row"];
     } else {
-        echo '<div class="alert error">
+        $searchError = '<div class="alert error">
                 <strong>¡Error!</strong> Producto no encontrado.
                 <span class="closebtn" onclick="this.parentElement.style.display=\'none\';">&times;</span>
               </div>';
@@ -43,6 +37,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["buscar"])) {
     <span class="closebtn" onclick="this.parentElement.style.display='none';">&times;</span>
   </div>
 <?php endif; ?>
+<?php if (isset($searchError)) echo $searchError; ?>
 
 <script> //meti esto porque al momento de actualizar se quedaba siempre en Actualizado correctamente 
 //osea que se quedaba con el url de actualizado=1 y lo que tenia que hacer es refrescar la pagina.
@@ -59,7 +54,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["buscar"])) {
 <head>
   <meta charset="UTF-8">
   <title>Editar Producto</title>
-  <link rel="stylesheet" href="fruteriayCMXL.css">
+  <link rel="stylesheet" href="../fruteriayCMXL.css">
 </head>
 <body>
   <h2>Ingresa el ID del producto a editar</h2>

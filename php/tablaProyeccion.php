@@ -8,20 +8,12 @@ function rowData($info){
 }
   echo "
   <head>
-  <link rel=\"stylesheet\" href=\"fruteriayCMXL.css\">
+  <link rel=\"stylesheet\" href=\"../fruteriayCMXL.css\">
   </head>
 ";
 
-$conn = databaseConnection();
-if ($conn->connect_error) {
-  die("Connection failed: " . $conn->connect_error);
-}
-
-$query = "SELECT Nombre, unidad_medida, Descripcion, Precio_venta, CantidadDisponible, proveedor FROM producto;";
-
-$result = $conn->query($query);
-
-printf("Select returned %d rows.\n", $result->num_rows);
+$products = allProducts();
+printf("Select returned %d rows.\n", count($products));
 echo "<br>";
 echo "<table><tr>
 <th>Nombre</th>
@@ -32,7 +24,8 @@ echo "<table><tr>
 <th>Proveedor</th>
 </tr>";
 
-while($obj = $result->fetch_object()){
+foreach ($products as $product) {
+  $obj = (object) $product;
   echo "<tr>";
   rowData($obj->Nombre);
   rowData($obj->unidad_medida);

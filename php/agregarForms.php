@@ -1,40 +1,52 @@
 
+<?php
+require_once __DIR__ . "/database.php";
+
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+  try {
+    $product = [
+      "Id_producto" => $_POST["id"],
+      "Nombre" => $_POST["nombre"],
+      "unidad_medida" => $_POST["unidad"],
+      "Descripcion" => $_POST["desc"],
+      "Precio_venta" => $_POST["venta"],
+      "Precio_costo" => $_POST["costo"],
+      "Id_categoria" => $_POST["cat"],
+      "CantidadDisponible" => $_POST["stock"],
+      "proveedor" => $_POST["proveedor"],
+    ];
+
+    createProduct($product);
+
+    $conn = centralConnection();
+    $statement = $conn->prepare(
+      "INSERT INTO registrar (Id_producto, Id_empleado, FechaUA, Observacion) VALUES (?, ?, ?, ?)"
+    );
+    $employeeId = 1;
+    $date = date("Y-m-d");
+    $statement->bind_param("iiss", $product["Id_producto"], $employeeId, $date, $_POST["DESC"]);
+    $statement->execute();
+    $mensaje = "Producto registrado correctamente";
+  } catch (Throwable $e) {
+    $mensaje = $e->getMessage();
+  }
+}
+
+$conn = centralConnection();
+$categories = $conn->query("SELECT * FROM categoria");
+?>
 <!DOCTYPE html>
 <html>
   <head>
   <title>Registrar Producto</title>
-  <link rel="stylesheet" href="fruteriayCMXL.css">
+  <link rel="stylesheet" href="../fruteriayCMXL.css">
   </head>
   <body>
     <h2>Registrar Producto</h2>
 
-<?php
-require_once __DIR__ . "/database.php";
-
-if($_SERVER["REQUEST_METHOD"] === "POST"){
-  try{
-  $conn = databaseConnection();
-  if ($conn->connect_error) {
-    die("Connection failed: " . $conn->connect_error);
-  }
-
-  echo "<br>";
-
-  $query = sprintf("INSERT INTO producto (Id_producto, Nombre, unidad_medida, Descripcion,
-    Precio_venta, Precio_costo, Id_categoria, CantidadDisponible, proveedor)
-    VALUES('%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s')", 
-    $_POST["id"], $_POST["nombre"], $_POST["unidad"], $_POST["desc"], $_POST["venta"], $_POST["costo"],
-    $_POST["cat"], $_POST["stock"], $_POST["proveedor"]);
-
-  $result = $conn->query($query);
-
-  $query = sprintf("INSERT INTO registrar (Id_producto, Id_empleado, FechaUA, Observacion) VALUES('%s', '%s', '%s', '%s');", $_POST['id'], "1", date("Y-m-d H:i:s"), $_POST["DESC"]);
-  $result = $conn->query($query);
-  echo "Producto registrado correctamente";
-  }
-  catch(Exception $e){echo $e->getMessage();}
-  }
-?>
+    <?php if (isset($mensaje)): ?>
+      <p><?= htmlspecialchars($mensaje) ?></p>
+    <?php endif; ?>
 
   <form method="post">
     <input type="number" placeholder="ID del producto" name="id" id="id">
@@ -61,14 +73,7 @@ if($_SERVER["REQUEST_METHOD"] === "POST"){
 
     <select name="cat" id="cat">
         <?php
-            $conn = databaseConnection();
-            if ($conn->connect_error) {
-              die("Connection failed: " . $conn->connect_error);
-            }
-          $query = "Select * FROM categoria";
-
-          $result = $conn->query($query);
-          while($obj = $result->fetch_object()){
+          while($obj = $categories->fetch_object()){
           echo "<option value=\"$obj->Id_categoria\" title=\"$obj->Descripcion\">$obj->NombreCategoria</option>";
           }
         ?>

@@ -1,9 +1,9 @@
 <!DOCTYPE html>
+<?php require_once __DIR__ . "/database.php"; ?>
 <?php
-require_once __DIR__ . "/database.php";
   echo "
   <head>
-  <link rel=\"stylesheet\" href=\"fruteriayCMXL.css\">
+  <link rel=\"stylesheet\" href=\"../fruteriayCMXL.css\">
   </head>";
 echo "<html>
   <form method=\"POST\">
@@ -36,17 +36,15 @@ function rowData($info){
 
 try{
 if(isset($_POST["unidad"])){
-  $conn = databaseConnection();
-  if ($conn->connect_error) {
-    die("Connection failed: " . $conn->connect_error);
-  }
   $unidad = $_POST["unidad"];
+  $products = array_values(array_filter(
+    allProducts(),
+    function ($product) use ($unidad) {
+      return $product["unidad_medida"] === $unidad;
+    }
+  ));
 
-  $query = sprintf("SELECT * FROM producto where unidad_medida = '%s';", $unidad);
-
-  $result = $conn->query($query);
-
-  printf("Select returned %d rows.\n", $result->num_rows);
+  printf("Select returned %d rows.\n", count($products));
   echo "<br>";
   echo "<table><tr>
   <th>ID</th>
@@ -60,7 +58,8 @@ if(isset($_POST["unidad"])){
   <th>Proveedor</th>
   </tr>";
 
-  while($obj = $result->fetch_object()){
+  foreach ($products as $obj) {
+    $obj = (object) $obj;
     echo "<tr>";
     rowData($obj->Id_producto);
     rowData($obj->Nombre);

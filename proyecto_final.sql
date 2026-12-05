@@ -67,7 +67,7 @@ CREATE TABLE `empleado` (
 --
 
 INSERT INTO `empleado` (`Id_empleado`, `NombreEmpleado`, `Apellidos`, `Rol`, `Contraseña`) VALUES
-(1, 'Gerente', 'Apellido', 'Gerente', '!DISABLED!');
+(1, 'Gerente', 'Apellido', 'Gerente', '$2y$12$x94n3RFs4DtRwevOnl0UI.NKR3A1861NX3xU4kWoCQZqdnCAJeKSi');
 
 -- --------------------------------------------------------
 
@@ -91,14 +91,6 @@ CREATE TABLE `producto` (
 -- Dumping data for table `producto`
 --
 
-INSERT INTO `producto` (`Id_producto`, `Nombre`, `unidad_medida`, `Descripcion`, `Precio_venta`, `Precio_costo`, `Id_categoria`, `CantidadDisponible`, `proveedor`) VALUES
-(5, 'Arroz', 'Bolsa', 'Arroz blanco granos', 10.00, 5.00, 1, 6, 'ABSA'),
-(7, 'Sandía', 'u', 'Melones', 80.00, 1.00, 1, 100, 'Rancho'),
-(13, 'Sprite', 'u', 'Soda sprite', 20.00, 25.00, 9, 5, 'Sprite'),
-(15, 'Ritz', 'u', 'Galletas', 20.00, 30.00, 6, 8, 'Galletas Inc.'),
-(17, 'Oreo', 'Bolsa', 'Adios Mexico', 1.00, 16.00, 2, 9, 'Oreo Inc.'),
-(20, 'Cheetos', 'Bolsa', 'Papitas', 20.00, 35.00, 6, 500, 'Tostitos Inc.');
-
 -- --------------------------------------------------------
 
 --
@@ -116,14 +108,6 @@ CREATE TABLE `registrar` (
 --
 -- Dumping data for table `registrar`
 --
-
-INSERT INTO `registrar` (`ID`, `Id_producto`, `Id_empleado`, `FechaUA`, `Observacion`) VALUES
-(2, 5, 1, '2025-06-04', 'Registrado'),
-(4, 7, 1, '2025-06-04', 'Registrado'),
-(11, 13, 1, '2025-06-05', 'Registrado\r\n'),
-(12, 15, 1, '2025-06-05', 'Registrado roto'),
-(13, 17, 1, '2025-06-05', 'Registrado'),
-(14, 20, 1, '2025-06-05', 'Se compraron demasiado');
 
 --
 -- Indexes for dumped tables
@@ -164,7 +148,7 @@ ALTER TABLE `registrar`
 -- AUTO_INCREMENT for table `registrar`
 --
 ALTER TABLE `registrar`
-  MODIFY `ID` int(10) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=16;
+  MODIFY `ID` int(10) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=1;
 
 --
 -- Constraints for dumped tables

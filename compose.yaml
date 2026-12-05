@@ -1,26 +1,53 @@
 services:
   app:
     build: .
+    command: sh -c "php /var/www/html/php/migrate-products.php && apache2-foreground"
     ports:
-      - "${APP_PORT:-8080}:80"
+      - "8080:80"
     environment:
-      DB_HOST: db
-      DB_NAME: ${DB_NAME:?Copy .env.example to .env}
-      DB_USER: ${DB_USER:?Copy .env.example to .env}
-      DB_PASSWORD: ${DB_PASSWORD:?Copy .env.example to .env}
+      DB_HOST: ${DB_HOST}
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_F1_HOST: ${DB_F1_HOST}
+      DB_F1_NAME: ${DB_F1_NAME}
+      DB_F2_HOST: ${DB_F2_HOST}
+      DB_F2_NAME: ${DB_F2_NAME}
+      DB_F3_HOST: ${DB_F3_HOST}
+      DB_F3_NAME: ${DB_F3_NAME}
+      DB_F4_HOST: ${DB_F4_HOST}
+      DB_F4_NAME: ${DB_F4_NAME}
+      FRAGMENT_PRICE_THRESHOLD: ${FRAGMENT_PRICE_THRESHOLD}
+      FRAGMENT_STOCK_THRESHOLD: ${FRAGMENT_STOCK_THRESHOLD}
+      F1_PRICE_GROUP: ${F1_PRICE_GROUP}
+      F1_STOCK_GROUP: ${F1_STOCK_GROUP}
+      F2_PRICE_GROUP: ${F2_PRICE_GROUP}
+      F2_STOCK_GROUP: ${F2_STOCK_GROUP}
+      F3_PRICE_GROUP: ${F3_PRICE_GROUP}
+      F3_STOCK_GROUP: ${F3_STOCK_GROUP}
+      F4_PRICE_GROUP: ${F4_PRICE_GROUP}
+      F4_STOCK_GROUP: ${F4_STOCK_GROUP}
     volumes:
       - .:/var/www/html
     depends_on:
       db:
         condition: service_healthy
+      f1:
+        condition: service_healthy
+      f2:
+        condition: service_healthy
+      f3:
+        condition: service_healthy
+      f4:
+        condition: service_healthy
 
   db:
     image: mysql:8.0
     environment:
-      MYSQL_DATABASE: ${DB_NAME:?Copy .env.example to .env}
-      MYSQL_USER: ${DB_USER:?Copy .env.example to .env}
-      MYSQL_PASSWORD: ${DB_PASSWORD:?Copy .env.example to .env}
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Copy .env.example to .env}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
     volumes:
       - mysql_data:/var/lib/mysql
       - ./proyecto_final.sql:/docker-entrypoint-initdb.d/01-proyecto_final.sql:ro
@@ -30,5 +57,97 @@ services:
       timeout: 5s
       retries: 20
 
+  f1:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: ${DB_F1_NAME}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    volumes:
+      - f1_data:/var/lib/mysql
+      - ./nodes/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./nodes/f1/products.sql:/docker-entrypoint-initdb.d/02-products.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping --protocol=TCP -h 127.0.0.1 -u$${MYSQL_USER} -p$${MYSQL_PASSWORD}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  f2:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: ${DB_F2_NAME}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    volumes:
+      - f2_data:/var/lib/mysql
+      - ./nodes/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./nodes/f2/products.sql:/docker-entrypoint-initdb.d/02-products.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping --protocol=TCP -h 127.0.0.1 -u$${MYSQL_USER} -p$${MYSQL_PASSWORD}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  f3:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: ${DB_F3_NAME}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    volumes:
+      - f3_data:/var/lib/mysql
+      - ./nodes/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./nodes/f3/products.sql:/docker-entrypoint-initdb.d/02-products.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping --protocol=TCP -h 127.0.0.1 -u$${MYSQL_USER} -p$${MYSQL_PASSWORD}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  f4:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: ${DB_F4_NAME}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    volumes:
+      - f4_data:/var/lib/mysql
+      - ./nodes/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./nodes/f4/products.sql:/docker-entrypoint-initdb.d/02-products.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping --protocol=TCP -h 127.0.0.1 -u$${MYSQL_USER} -p$${MYSQL_PASSWORD}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  phpmyadmin:
+    image: phpmyadmin:5.2-apache
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8081:80"
+    environment:
+      PMA_HOSTS: db,f1,f2,f3,f4
+      PMA_VERBOSES: Central,F1,F2,F3,F4
+    depends_on:
+      db:
+        condition: service_healthy
+      f1:
+        condition: service_healthy
+      f2:
+        condition: service_healthy
+      f3:
+        condition: service_healthy
+      f4:
+        condition: service_healthy
+
 volumes:
   mysql_data:
+  f1_data:
+  f2_data:
+  f3_data:
+  f4_data:

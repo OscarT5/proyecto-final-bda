@@ -5,6 +5,8 @@ RUN docker-php-ext-install mysqli
 WORKDIR /var/www/html
 
 COPY . /var/www/html
-COPY apache-security.conf /etc/apache2/conf-enabled/block-sensitive-files.conf
+COPY apache-security.conf /etc/apache2/conf-available/project-security.conf
+
+RUN a2enconf project-security
 
 EXPOSE 80
