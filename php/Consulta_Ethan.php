@@ -1,39 +1,20 @@
 <?php
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
-
-function connectQueryNode(string $node): mysqli
-{
-    $host = getenv("QUERY_{$node}_HOST");
-    $database = getenv("QUERY_{$node}_NAME");
-    $port = filter_var(getenv("QUERY_{$node}_PORT"), FILTER_VALIDATE_INT);
-    $user = getenv("DB_USER");
-    $password = getenv("DB_PASSWORD");
-
-    if (
-        !$host
-        || !$database
-        || $port === false
-        || $port < 1
-        || $port > 65535
-        || $user === false
-        || $password === false
-    ) {
-        throw new RuntimeException("Invalid database configuration for node {$node}.");
-    }
-
-    $connection = new mysqli($host, $user, $password, $database, $port);
-    $connection->set_charset("utf8mb4");
-
-    return $connection;
-}
+require_once __DIR__ . "/database.php";
 
 $queries = [
     [
-        "connection" => connectQueryNode("F1"),
+        "connection" => connectDatabase(
+            getenv("DB_F1_HOST") ?: "f1",
+            getenv("DB_F1_NAME") ?: "proyecto_final_f1"
+        ),
         "condition" => "Precio_venta > 60 AND CantidadDisponible > 25",
     ],
     [
-        "connection" => connectQueryNode("F4"),
+        "connection" => connectDatabase(
+            getenv("DB_F4_HOST") ?: "f4",
+            getenv("DB_F4_NAME") ?: "proyecto_final_f4"
+        ),
         "condition" => "Precio_venta <= 40 AND CantidadDisponible <= 15",
     ],
 ];
@@ -49,13 +30,14 @@ foreach ($queries as $source) {
     while ($product = $result->fetch_assoc()) {
         $products[] = $product;
     }
+    $source["connection"]->close();
 }
 ?>
 <!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <title>Productos F1/F4</title>
+  <title>Consulta de Ethan</title>
   <style>
     table {
       border-collapse: collapse;
