@@ -22,4 +22,5 @@ echo button("tablaSeleccion.php", "Consulta unidad de medida") . "<br>";
 echo button("tablaUnion.php", "Consulta de nombres") . "<br>";
 echo button("tablaJoin.php", "Consulta con categorias") . "<br>";
 echo button("tablaSub.php", "Consulta con filtro de categorias y unidad") . "<br>";
+echo button("Consulta_1197680.php", "Consulta optimizada de productos mayores al umbral - 1197680") . "<br>";
 ?>
