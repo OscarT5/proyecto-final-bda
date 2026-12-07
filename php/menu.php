@@ -22,4 +22,6 @@ echo button("tablaSeleccion.php", "Consulta unidad de medida") . "<br>";
 echo button("tablaUnion.php", "Consulta de nombres") . "<br>";
 echo button("tablaJoin.php", "Consulta con categorias") . "<br>";
 echo button("tablaSub.php", "Consulta con filtro de categorias y unidad") . "<br>";
+echo "<h2>Consultas Especiales</h2>";
+echo button("consulta3Proyecto.php", "Consulta 3: Nombre, categoría y cantidad de productos medidos en Litros") . "<br>";
 ?>
