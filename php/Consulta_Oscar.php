@@ -89,7 +89,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         "Nombre" => $producto["Nombre"],
         "NombreCategoria" => $categorias[$categoriaId],
         "Precio_venta" => $producto["Precio_venta"],
-        "Nodo" => $fila["nodo"],
+        "Nodo" => $fila["nodo"] . " (proyecto_final_" . strtolower($fila["nodo"]) . ")",
       ];
     }
 
