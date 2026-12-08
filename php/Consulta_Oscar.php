@@ -15,16 +15,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
       throw new RuntimeException("El umbral de precio configurado no es valido.");
     }
 
-    $central = centralConnection();
-    $categorias = [];
-    $categoriaResult = $central->query(
-      "SELECT Id_categoria, NombreCategoria FROM categoria"
-    );
-    while ($categoria = $categoriaResult->fetch_assoc()) {
-      $categorias[(int) $categoria["Id_categoria"]] = $categoria["NombreCategoria"];
-    }
-    $central->close();
-
     $fragments = [
       "F1" => connectDatabase(
         getenv("DB_F1_HOST") ?: "f1",
@@ -36,6 +26,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
       ),
     ];
 
+    $productos = [];
+    $idsCategorias = [];
     $bytesProductos = 0;
     $tuplasProductos = 0;
 
@@ -56,15 +48,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $bytesProductos += strlen((string) $producto["Id_categoria"]) + 1;
 
         $categoriaId = (int) $producto["Id_categoria"];
-        if (!isset($categorias[$categoriaId])) {
-          continue;
-        }
-
-        $resultados[] = [
-          "Nombre" => $producto["Nombre"],
-          "NombreCategoria" => $categorias[$categoriaId],
-          "Precio_venta" => $producto["Precio_venta"],
-          "Nodo" => $nodo,
+        $idsCategorias[$categoriaId] = true;
+        $productos[] = [
+          "producto" => $producto,
+          "nodo" => $nodo,
         ];
       }
       $statement->close();
@@ -72,10 +59,40 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
 
     $bytesCategorias = 0;
-    foreach ($categorias as $categoriaId => $nombreCategoria) {
-      $bytesCategorias += strlen((string) $categoriaId) + 1;
-      $bytesCategorias += strlen((string) $nombreCategoria) + 1;
+    $categorias = [];
+    if ($idsCategorias) {
+      $idsCategoriasSql = implode(",", array_map("intval", array_keys($idsCategorias)));
+      $central = centralConnection();
+      $categoriaResult = $central->query(
+        "SELECT Id_categoria, NombreCategoria
+         FROM categoria
+         WHERE Id_categoria IN ($idsCategoriasSql)"
+      );
+      while ($categoria = $categoriaResult->fetch_assoc()) {
+        $categoriaId = (int) $categoria["Id_categoria"];
+        $nombreCategoria = $categoria["NombreCategoria"];
+        $categorias[$categoriaId] = $nombreCategoria;
+        $bytesCategorias += strlen((string) $categoriaId) + 1;
+        $bytesCategorias += strlen((string) $nombreCategoria) + 1;
+      }
+      $central->close();
     }
+
+    foreach ($productos as $fila) {
+      $producto = $fila["producto"];
+      $categoriaId = (int) $producto["Id_categoria"];
+      if (!isset($categorias[$categoriaId])) {
+        continue;
+      }
+
+      $resultados[] = [
+        "Nombre" => $producto["Nombre"],
+        "NombreCategoria" => $categorias[$categoriaId],
+        "Precio_venta" => $producto["Precio_venta"],
+        "Nodo" => $fila["nodo"],
+      ];
+    }
+
     $bytesTransferidos = $bytesProductos + $bytesCategorias;
   } catch (Throwable $e) {
     $mensaje = "Error en la consulta: " . $e->getMessage();
