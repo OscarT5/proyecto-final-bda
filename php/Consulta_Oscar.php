@@ -11,8 +11,12 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
       getenv("FRAGMENT_PRICE_THRESHOLD") ?: "50",
       FILTER_VALIDATE_FLOAT
     );
-    if ($umbralPrecio === false) {
-      throw new RuntimeException("El umbral de precio configurado no es valido.");
+    $umbralStock = filter_var(
+      getenv("FRAGMENT_STOCK_THRESHOLD") ?: "20",
+      FILTER_VALIDATE_INT
+    );
+    if ($umbralPrecio === false || $umbralStock === false) {
+      throw new RuntimeException("Los umbrales de fragmentacion configurados no son validos.");
     }
 
     $central = centralConnection();
@@ -34,6 +38,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         getenv("DB_F2_HOST") ?: "f2",
         getenv("DB_F2_NAME") ?: "proyecto_final_f2"
       ),
+      "F3" => connectDatabase(
+        getenv("DB_F3_HOST") ?: "f3",
+        getenv("DB_F3_NAME") ?: "proyecto_final_f3"
+      ),
     ];
 
     $bytesProductos = 0;
@@ -43,9 +51,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
       $statement = $connection->prepare(
         "SELECT Nombre, Precio_venta, Id_categoria
          FROM producto
-         WHERE Precio_venta > ?"
+         WHERE Precio_venta > ? OR CantidadDisponible > ?"
       );
-      $statement->bind_param("d", $umbralPrecio);
+      $statement->bind_param("di", $umbralPrecio, $umbralStock);
       $statement->execute();
       $result = $statement->get_result();
 
@@ -90,7 +98,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     <link rel="stylesheet" href="../fruteriayCMXL.css">
   </head>
   <body>
-    <h2>Consulta distribuida: productos con precio mayor a <?= htmlspecialchars((string) ($umbralPrecio ?? (getenv("FRAGMENT_PRICE_THRESHOLD") ?: "50"))) ?> y categoria</h2>
+    <h2>Consulta distribuida: precio mayor a <?= htmlspecialchars((string) ($umbralPrecio ?? (getenv("FRAGMENT_PRICE_THRESHOLD") ?: "50"))) ?> o cantidad disponible mayor a <?= htmlspecialchars((string) ($umbralStock ?? (getenv("FRAGMENT_STOCK_THRESHOLD") ?: "20"))) ?></h2>
 
     <form method="post">
       <input type="submit" value="Ejecutar consulta">
@@ -103,7 +111,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     <?php if ($_SERVER["REQUEST_METHOD"] === "POST" && $mensaje === ""): ?>
       <p>
-        <strong>Nodos consultados:</strong> F1, F2 y Central |
+        <strong>Nodos consultados:</strong> F1, F2, F3 y Central |
         <strong>Tuplas de producto:</strong> <?= (int) $tuplasProductos ?> |
         <strong>Payload estimado:</strong> <?= (int) $bytesTransferidos ?> bytes
       </p>
@@ -129,7 +137,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             <?php endforeach; ?>
           <?php else: ?>
             <tr>
-              <td colspan="4">No se encontraron productos con precio mayor al umbral.</td>
+              <td colspan="4">No se encontraron productos que cumplan los filtros de precio o cantidad.</td>
             </tr>
           <?php endif; ?>
         </tbody>
