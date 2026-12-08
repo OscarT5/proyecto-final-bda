@@ -7,12 +7,12 @@ $bytesTransferidos = 0;
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
   try {
-    $umbralStock = filter_var(
-      getenv("FRAGMENT_STOCK_THRESHOLD") ?: "20",
-      FILTER_VALIDATE_INT
+    $umbralPrecio = filter_var(
+      getenv("FRAGMENT_PRICE_THRESHOLD") ?: "50",
+      FILTER_VALIDATE_FLOAT
     );
-    if ($umbralStock === false) {
-      throw new RuntimeException("El umbral de cantidad configurado no es valido.");
+    if ($umbralPrecio === false) {
+      throw new RuntimeException("El umbral de precio configurado no es valido.");
     }
 
     $fragments = [
@@ -20,9 +20,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         getenv("DB_F1_HOST") ?: "f1",
         getenv("DB_F1_NAME") ?: "proyecto_final_f1"
       ),
-      "F3" => connectDatabase(
-        getenv("DB_F3_HOST") ?: "f3",
-        getenv("DB_F3_NAME") ?: "proyecto_final_f3"
+      "F2" => connectDatabase(
+        getenv("DB_F2_HOST") ?: "f2",
+        getenv("DB_F2_NAME") ?: "proyecto_final_f2"
       ),
     ];
 
@@ -33,18 +33,18 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     foreach ($fragments as $nodo => $connection) {
       $statement = $connection->prepare(
-        "SELECT Nombre, CantidadDisponible, Id_categoria
+        "SELECT Nombre, Precio_venta, Id_categoria
          FROM producto
-         WHERE CantidadDisponible > ?"
+         WHERE Precio_venta > ?"
       );
-      $statement->bind_param("i", $umbralStock);
+      $statement->bind_param("d", $umbralPrecio);
       $statement->execute();
       $result = $statement->get_result();
 
       while ($producto = $result->fetch_assoc()) {
         $tuplasProductos++;
         $bytesProductos += strlen((string) $producto["Nombre"]) + 1;
-        $bytesProductos += strlen((string) $producto["CantidadDisponible"]) + 1;
+        $bytesProductos += strlen((string) $producto["Precio_venta"]) + 1;
         $bytesProductos += strlen((string) $producto["Id_categoria"]) + 1;
 
         $categoriaId = (int) $producto["Id_categoria"];
@@ -88,7 +88,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
       $resultados[] = [
         "Nombre" => $producto["Nombre"],
         "NombreCategoria" => $categorias[$categoriaId],
-        "CantidadDisponible" => $producto["CantidadDisponible"],
+        "Precio_venta" => $producto["Precio_venta"],
         "Nodo" => $fila["nodo"] . " (proyecto_final_" . strtolower($fila["nodo"]) . ")",
       ];
     }
@@ -107,7 +107,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     <link rel="stylesheet" href="../fruteriayCMXL.css">
   </head>
   <body>
-    <h2>Consulta distribuida: productos con cantidad disponible mayor a <?= htmlspecialchars((string) ($umbralStock ?? (getenv("FRAGMENT_STOCK_THRESHOLD") ?: "20"))) ?> y categoria</h2>
+    <h2>Consulta distribuida: productos con precio mayor a <?= htmlspecialchars((string) ($umbralPrecio ?? (getenv("FRAGMENT_PRICE_THRESHOLD") ?: "50"))) ?> y categoria</h2>
 
     <form method="post">
       <input type="submit" value="Ejecutar consulta">
@@ -120,7 +120,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     <?php if ($_SERVER["REQUEST_METHOD"] === "POST" && $mensaje === ""): ?>
       <p>
-        <strong>Nodos consultados:</strong> F1, F3 y Central |
+        <strong>Nodos consultados:</strong> F1, F2 y Central |
         <strong>Tuplas de producto:</strong> <?= (int) $tuplasProductos ?> |
         <strong>Payload estimado:</strong> <?= (int) $bytesTransferidos ?> bytes
       </p>
@@ -130,7 +130,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
           <tr>
             <th>Producto</th>
             <th>Categoria</th>
-            <th>Cantidad disponible</th>
+            <th>Precio de venta</th>
             <th>Nodo origen</th>
           </tr>
         </thead>
@@ -140,13 +140,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
               <tr>
                 <td><?= htmlspecialchars($fila["Nombre"]) ?></td>
                 <td><?= htmlspecialchars($fila["NombreCategoria"]) ?></td>
-                <td><?= htmlspecialchars((string) $fila["CantidadDisponible"]) ?></td>
+                <td>$<?= number_format((float) $fila["Precio_venta"], 2) ?></td>
                 <td><?= htmlspecialchars($fila["Nodo"]) ?></td>
               </tr>
             <?php endforeach; ?>
           <?php else: ?>
             <tr>
-              <td colspan="4">No se encontraron productos con cantidad disponible mayor al umbral.</td>
+              <td colspan="4">No se encontraron productos con precio mayor al umbral.</td>
             </tr>
           <?php endif; ?>
         </tbody>
